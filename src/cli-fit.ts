@@ -11,11 +11,7 @@ import {
   writeTo as writeUsage,
   getTotals as getUsageTotals,
 } from "./usage/tracker.js";
-import type {
-  FitResult,
-  FitStrategy,
-  FittingReport,
-} from "./fitting/types.js";
+import type { FitResult, FitStrategy, FittingReport } from "./fitting/types.js";
 
 const CONCURRENCY = 8;
 
@@ -41,7 +37,8 @@ const chunks = JSON.parse(
   readFileSync(transcriptPath, "utf-8"),
 ) as TranslatedChunk[];
 for (const c of chunks) {
-  if (typeof c.thaiTextWithPauses !== "string") c.thaiTextWithPauses = c.thaiText;
+  if (typeof c.thaiTextWithPauses !== "string")
+    c.thaiTextWithPauses = c.thaiText;
   if (!Array.isArray(c.pauseGapsMs)) c.pauseGapsMs = [];
 }
 
@@ -134,7 +131,11 @@ const report: FittingReport = {
   byStrategy: byStrategy as Record<FitStrategy, number>,
   stretchWarnings: results
     .filter((r) => r.warnings.length > 0)
-    .map((r) => ({ chunkIndex: r.chunkIndex, ratio: r.ratio })),
+    .map((r) => ({
+      chunkIndex: r.chunkIndex,
+      stretchRatio: r.stretchRatio,
+      warnings: r.warnings,
+    })),
   regenerated: results
     .filter((r) => r.strategies.includes("regenerate"))
     .map((r) => r.chunkIndex),
@@ -147,8 +148,8 @@ const report: FittingReport = {
   totalTtsRegenCalls: results.reduce(
     (n, r) =>
       n +
-      (r.strategies.filter((s) => s === "regenerate" || s === "pause-downgrade")
-        .length),
+      r.strategies.filter((s) => s === "regenerate" || s === "pause-downgrade")
+        .length,
     0,
   ),
   generatedAt: new Date().toISOString(),

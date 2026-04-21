@@ -59,9 +59,14 @@ export async function fitChunk(ctx: FitContext): Promise<FitResult> {
     fittedDir,
     `chunk_${pad(ctx.plan.chunkIndex)}.trimmed.wav`,
   );
-  await trimSilence(sourceWav, trimmedPath);
-  const trimmedDurationMs = wavDurationMs(trimmedPath);
-  if (trimmedDurationMs < rawDurationMs) strategies.push("trim-only");
+  const trimResult = await trimSilence(sourceWav, trimmedPath);
+  const trimmedDurationMs = Math.round(trimResult.trimmedDurationSec * 1000);
+  if (
+    trimResult.leadingSilenceSec > 0.02 ||
+    trimResult.trailingSilenceSec > 0.02
+  ) {
+    strategies.push("trim-only");
+  }
   sourceWav = trimmedPath;
 
   // ── Ladder loop ─────────────────────────────────────────────────────────────
@@ -135,8 +140,8 @@ export async function fitChunk(ctx: FitContext): Promise<FitResult> {
         );
         sourceWav = synth.wavPath;
         // Re-trim and loop.
-        await trimSilence(sourceWav, trimmedPath);
-        currentDurationMs = wavDurationMs(trimmedPath);
+        const reTrim = await trimSilence(sourceWav, trimmedPath);
+        currentDurationMs = Math.round(reTrim.trimmedDurationSec * 1000);
         sourceWav = trimmedPath;
         continue;
       }
@@ -164,8 +169,8 @@ export async function fitChunk(ctx: FitContext): Promise<FitResult> {
           nextRate,
         );
         sourceWav = synth.wavPath;
-        await trimSilence(sourceWav, trimmedPath);
-        currentDurationMs = wavDurationMs(trimmedPath);
+        const regenTrim = await trimSilence(sourceWav, trimmedPath);
+        currentDurationMs = Math.round(regenTrim.trimmedDurationSec * 1000);
         sourceWav = trimmedPath;
         continue;
       }

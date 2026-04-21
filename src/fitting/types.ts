@@ -15,10 +15,7 @@ export type FitStrategy =
   | "regenerate"
   | "accepted-over"; // last-resort, outside clean range
 
-export type PauseDowngrade =
-  | "long→medium"
-  | "medium→short"
-  | "short→dropped";
+export type PauseDowngrade = "long→medium" | "medium→short" | "short→dropped";
 
 export interface FitResult {
   chunkIndex: number;
@@ -41,7 +38,11 @@ export interface FittingReport {
   videoId: string;
   totalChunks: number;
   byStrategy: Record<FitStrategy, number>;
-  stretchWarnings: Array<{ chunkIndex: number; ratio: number }>;
+  stretchWarnings: Array<{
+    chunkIndex: number;
+    stretchRatio: number;
+    warnings: string[];
+  }>;
   regenerated: number[];
   downgraded: number[];
   acceptedOver: number[];
