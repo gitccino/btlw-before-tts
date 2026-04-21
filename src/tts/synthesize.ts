@@ -17,6 +17,7 @@ export interface SynthesizeResult {
   usedMarkup: boolean;
   cached: boolean;
   glossaryPatches: TtsInput["glossaryPatches"];
+  speakingRate: number;
 }
 
 interface MetaFile {
@@ -30,6 +31,7 @@ interface MetaFile {
   characters: number;
   glossaryPatches: TtsInput["glossaryPatches"];
   guardWarnings: string[];
+  speakingRate: number;
   generatedAt: string;
 }
 
@@ -38,6 +40,7 @@ export async function synthesizeChunk(
   input: TtsInput,
   outDir: string,
   gender: "male" | "female" | "unknown" = "unknown",
+  speakingRate = 1.0,
 ): Promise<SynthesizeResult> {
   const voiceName = getVoiceName(gender);
   const wavPath = resolve(outDir, "tts", `chunk_${pad(chunkIndex)}.wav`);
@@ -48,6 +51,7 @@ export async function synthesizeChunk(
       content: input.content,
       voice: voiceName,
       sampleRateHz: SAMPLE_RATE_HZ,
+      speakingRate,
     }),
   );
 
@@ -63,6 +67,7 @@ export async function synthesizeChunk(
           usedMarkup: meta.field === "markup",
           cached: true,
           glossaryPatches: meta.glossaryPatches,
+          speakingRate: meta.speakingRate ?? 1.0,
         };
       }
     } catch {
@@ -72,7 +77,7 @@ export async function synthesizeChunk(
 
   mkdirSync(dirname(wavPath), { recursive: true });
 
-  const request = buildRequest(input, voiceName);
+  const request = buildRequest(input, voiceName, speakingRate);
   const [response] = await ttsClient.synthesizeSpeech(request);
   const audio = response.audioContent;
   if (!audio) throw new Error(`Empty TTS response for chunk ${chunkIndex}`);
@@ -91,6 +96,7 @@ export async function synthesizeChunk(
     characters: input.characters,
     glossaryPatches: input.glossaryPatches,
     guardWarnings: input.guardWarnings,
+    speakingRate,
     generatedAt: new Date().toISOString(),
   };
   writeFileSync(metaPath, JSON.stringify(meta, null, 2));
@@ -102,12 +108,17 @@ export async function synthesizeChunk(
     usedMarkup: input.field === "markup",
     cached: false,
     glossaryPatches: input.glossaryPatches,
+    speakingRate,
   };
 }
 
 // Build the Chirp 3 HD request. Note: "markup" and "text" are mutually exclusive
 // input fields — we pick one based on whether pause tags are present.
-function buildRequest(input: TtsInput, voiceName: string) {
+function buildRequest(
+  input: TtsInput,
+  voiceName: string,
+  speakingRate: number,
+) {
   const inputField =
     input.field === "markup"
       ? { markup: input.content }
@@ -118,6 +129,7 @@ function buildRequest(input: TtsInput, voiceName: string) {
     audioConfig: {
       audioEncoding: AUDIO_ENCODING,
       sampleRateHertz: SAMPLE_RATE_HZ,
+      speakingRate,
     },
     input: inputField,
   };
