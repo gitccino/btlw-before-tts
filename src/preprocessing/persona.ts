@@ -42,7 +42,7 @@ export async function extractPersona(
 }
 
 // ── prompts ───────────────────────────────────────────────────────────────────
-
+// remove unknown gender option
 const PERSONA_EXTRACTION_SYSTEM = `
 You analyze YouTube videos to build a "persona pack" that will guide a Thai translator dubbing the video.
 
@@ -58,7 +58,7 @@ Tier 3 is almost always wrong for YouTube. Pick 2 or 4 unless you have a strong 
 Return ONLY valid JSON with these fields:
 {
   "speakerName": string,
-  "gender": "male" | "female" | "unknown",
+  "gender": "male" | "female",
   "channelType": string,
   "targetAudience": string,
   "registerTier": 2 | 4,

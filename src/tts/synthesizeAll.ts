@@ -21,6 +21,7 @@ export async function synthesizeAll(
   chunks: TranslatedChunk[],
   glossary: Glossary,
   outDir: string,
+  gender: "male" | "female" | "unknown" = "unknown",
 ): Promise<SynthesisReport[]> {
   // Stage A — pause refinement (LLM pass, batched, cached).
   const refinedCachePath = resolve(outDir, "pauses.refined.json");
@@ -42,7 +43,7 @@ export async function synthesizeAll(
 
         let result: SynthesizeResult;
         try {
-          result = await synthesizeChunk(index, input, outDir);
+          result = await synthesizeChunk(index, input, outDir, gender);
         } catch (err) {
           // Markup sometimes produces 400s on tricky strings — retry once as plain text.
           if (input.field === "markup") {
@@ -50,7 +51,7 @@ export async function synthesizeAll(
             console.warn(
               `[tts] chunk ${index} markup failed (${(err as Error).message}); retrying as plain text`,
             );
-            result = await synthesizeChunk(index, plain, outDir);
+            result = await synthesizeChunk(index, plain, outDir, gender);
           } else {
             throw err;
           }

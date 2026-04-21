@@ -1,13 +1,8 @@
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import {
   ttsClient,
-  VOICE_NAME,
+  getVoiceName,
   LANGUAGE_CODE,
   SAMPLE_RATE_HZ,
   AUDIO_ENCODING,
@@ -42,14 +37,16 @@ export async function synthesizeChunk(
   chunkIndex: number,
   input: TtsInput,
   outDir: string,
+  gender: "male" | "female" | "unknown" = "unknown",
 ): Promise<SynthesizeResult> {
+  const voiceName = getVoiceName(gender);
   const wavPath = resolve(outDir, "tts", `chunk_${pad(chunkIndex)}.wav`);
   const metaPath = resolve(outDir, "tts", `chunk_${pad(chunkIndex)}.meta.json`);
   const contentHash = djb2(
     JSON.stringify({
       field: input.field,
       content: input.content,
-      voice: VOICE_NAME,
+      voice: voiceName,
       sampleRateHz: SAMPLE_RATE_HZ,
     }),
   );
@@ -75,17 +72,17 @@ export async function synthesizeChunk(
 
   mkdirSync(dirname(wavPath), { recursive: true });
 
-  const request = buildRequest(input);
+  const request = buildRequest(input, voiceName);
   const [response] = await ttsClient.synthesizeSpeech(request);
   const audio = response.audioContent;
   if (!audio) throw new Error(`Empty TTS response for chunk ${chunkIndex}`);
 
   writeFileSync(wavPath, Buffer.from(audio as Uint8Array));
-  recordTts("tts", VOICE_NAME, input.characters);
+  recordTts("tts", voiceName, input.characters);
 
   const meta: MetaFile = {
     chunkIndex,
-    voice: VOICE_NAME,
+    voice: voiceName,
     sampleRateHz: SAMPLE_RATE_HZ,
     encoding: AUDIO_ENCODING,
     field: input.field,
@@ -110,14 +107,14 @@ export async function synthesizeChunk(
 
 // Build the Chirp 3 HD request. Note: "markup" and "text" are mutually exclusive
 // input fields — we pick one based on whether pause tags are present.
-function buildRequest(input: TtsInput) {
+function buildRequest(input: TtsInput, voiceName: string) {
   const inputField =
     input.field === "markup"
       ? { markup: input.content }
       : { text: input.content };
 
   return {
-    voice: { languageCode: LANGUAGE_CODE, name: VOICE_NAME },
+    voice: { languageCode: LANGUAGE_CODE, name: voiceName },
     audioConfig: {
       audioEncoding: AUDIO_ENCODING,
       sampleRateHertz: SAMPLE_RATE_HZ,

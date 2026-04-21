@@ -6,7 +6,8 @@ import {
   writeTo as writeUsage,
   getTotals as getUsageTotals,
 } from "./usage/tracker.js";
-import type { Glossary, TranslatedChunk } from "./types.js";
+import type { Glossary, PersonaPack, TranslatedChunk } from "./types.js";
+import { getVoiceName } from "./tts/client.js";
 
 const videoId = process.argv[2];
 if (!videoId) {
@@ -32,7 +33,8 @@ const chunks = JSON.parse(
 
 // Back-compat: older transcripts may not have the pause fields. Fill sane defaults.
 for (const c of chunks) {
-  if (typeof c.thaiTextWithPauses !== "string") c.thaiTextWithPauses = c.thaiText;
+  if (typeof c.thaiTextWithPauses !== "string")
+    c.thaiTextWithPauses = c.thaiText;
   if (!Array.isArray(c.pauseGapsMs)) c.pauseGapsMs = [];
 }
 
@@ -41,17 +43,26 @@ const glossary: Glossary = existsSync(glossaryPath)
   ? (JSON.parse(readFileSync(glossaryPath, "utf-8")) as Glossary)
   : { entries: [] };
 
+const personaPath = resolve(outDir, "persona.json");
+const gender: PersonaPack["gender"] = existsSync(personaPath)
+  ? (JSON.parse(readFileSync(personaPath, "utf-8")) as PersonaPack).gender
+  : "unknown";
+
 mkdirSync(resolve(outDir, "tts"), { recursive: true });
 
 console.log(`TTS: ${chunks.length} chunks → ${outDir}/tts/`);
-console.log(`     voice: th-TH-Chirp3-HD-Achird @ 48kHz LINEAR16`);
+console.log(
+  `     voice: ${getVoiceName(gender)} (gender: ${gender}) @ 48kHz LINEAR16`,
+);
 
-const reports = await synthesizeAll(chunks, glossary, outDir);
+const reports = await synthesizeAll(chunks, glossary, outDir, gender);
 
 const cached = reports.filter((r) => r.cached).length;
 const synthesized = reports.length - cached;
 const llmPauses = reports.filter((r) => r.pauseSource === "llm").length;
-const fallbackPauses = reports.filter((r) => r.pauseSource === "fallback-gap").length;
+const fallbackPauses = reports.filter(
+  (r) => r.pauseSource === "fallback-gap",
+).length;
 const markup = reports.filter((r) => r.usedMarkup).length;
 const patches = reports.reduce((n, r) => n + r.glossaryPatches.length, 0);
 
@@ -63,7 +74,10 @@ console.log(
 );
 if (patches > 0) console.log(`     glossary patches applied: ${patches}`);
 
-writeUsage(resolve(outDir, "usage.json"), process.env.OPENAI_MODEL || "gpt-4.1-mini");
+writeUsage(
+  resolve(outDir, "usage.json"),
+  process.env.OPENAI_MODEL || "gpt-4.1-mini",
+);
 const totals = getUsageTotals();
 console.log(
   `     usage so far: $${totals.costUsd.toFixed(4)} (TTS chars: ${totals.ttsCharacters})`,
