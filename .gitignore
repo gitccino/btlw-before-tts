@@ -37,6 +37,9 @@ logs/
 *.pfx
 secrets/
 credentials/
+*-service-account*.json
+*service-account*.json
+gcloud-*.json
 
 # Claude / AI assistant context
 .claude/

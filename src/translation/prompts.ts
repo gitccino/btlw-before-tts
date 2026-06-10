@@ -1,5 +1,7 @@
 import type { PersonaPack, Glossary, PreprocessedChunk } from "../types.js";
 
+// was: Preferred particles: ${persona.preferredParticles.join(", ")}
+// 7. Use sentence-final particles to match register naturally. Do NOT pepper every sentence with ครับ/ค่ะ — that sounds robotic.
 export function buildTranslationSystemPrompt(
   persona: PersonaPack,
   glossary: Glossary,
@@ -17,12 +19,12 @@ You are a professional Thai dubbing translator. Your translations feel like natu
 
 Core principles (non-negotiable):
 1. Translate for speech, not for reading. Natural Thai patterns only.
-2. Match the speaker's register exactly (see PERSONA).
+2. Match the speaker's register exactly (see PERSONA). 
 3. Preserve glossary terms in English — do not translate them.
 4. Preserve [P] markers: the output must contain exactly the same number of [P] markers as the input, in corresponding positions.
 5. Target the specified syllable count (±15%).
 6. Drop pronouns when Thai speakers naturally would (often — ~70% of the time in casual speech).
-7. Use sentence-final particles to match register naturally. Do NOT pepper every sentence with ครับ/ค่ะ — that sounds robotic.
+7. Don't include any sentence-final particles like ครับ/ค่ะ/คับ/ค่ะ in the translation.
 
 PERSONA:
   Speaker: ${persona.speakerName}
@@ -30,7 +32,7 @@ PERSONA:
   Channel type: ${persona.channelType}
   Register tier: ${persona.registerTier} — ${persona.registerDescription}
   Default pronouns to use: ${persona.defaultPronouns.join(", ")}
-  Preferred particles: ${persona.preferredParticles.join(", ")}
+  
   Notes: ${persona.notes}
 
 GLOSSARY (keep these exactly in English — do not transliterate, do not translate):
